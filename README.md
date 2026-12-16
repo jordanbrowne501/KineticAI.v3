@@ -1,4 +1,4 @@
-# kineticAI v26 — app-first layout
+# kineticAI v27 — Coverse Dark (example 01)
 
 Upload these to the root of the KineticAI.v3 repo, replacing the old files:
 - index.html
