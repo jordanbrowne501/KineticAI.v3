@@ -1,9 +1,10 @@
-# kineticAI v22 — athletic poster redesign
+# kineticAI v23 — CoverseHQ-style redesign
 
 Upload these to the root of the KineticAI.v3 repo, replacing the old files:
 - index.html
 - styles.css
 - script.js
+- assets/ folder (hero photo + display font, keep the folder as-is)
 
 Then hard-refresh the live site (Ctrl+Shift+R).
 

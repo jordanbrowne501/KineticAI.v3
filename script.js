@@ -864,7 +864,7 @@ function updateUI(sportKey, keepCustomVideo = false) {
 
 function showEmptyAnalysis(sportTitle) {
     document.getElementById("overall-score").textContent = "0";
-    document.getElementById("gauge-circle").style.background = `conic-gradient(#ff5a1f 0%, #2a3d55 0deg)`;
+    document.getElementById("gauge-circle").style.background = `conic-gradient(#34d399 0%, rgba(165,180,196,0.25) 0deg)`;
     document.getElementById("skill-rating-title").textContent = "Ready when you are";
     document.getElementById("skill-rating-desc").textContent = `Upload a ${sportTitle.toLowerCase()} clip and we'll measure your form and score it out of 100.`;
     document.getElementById("metrics-container").innerHTML =
@@ -1006,7 +1006,7 @@ function overallFromBest(best) {
 function renderGradingLive() {
     const score = overallFromBest(grading.best);
     document.getElementById("overall-score").textContent = score;
-    document.getElementById("gauge-circle").style.background = `conic-gradient(#ff5a1f ${score}%, #2a3d55 0deg)`;
+    document.getElementById("gauge-circle").style.background = `conic-gradient(#34d399 ${score}%, rgba(165,180,196,0.25) 0deg)`;
     document.getElementById("skill-rating-title").textContent = score === 0 ? "Grading in progress…" : score >= 80 ? "Strong Form" : score >= 60 ? "Solid Form" : "Form Needs Work";
     document.getElementById("skill-rating-desc").textContent = `Grading your clip live — median angle across ${grading.samples} frames. Current: ${score}/100.`;
     const defs = SPORT_GRADING[currentSport] || [];
