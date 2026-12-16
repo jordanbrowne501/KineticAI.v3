@@ -1,4 +1,4 @@
-# kineticAI v24 — CoverseHQ light paper redesign
+# kineticAI v25 — minimal photo-first redesign
 
 Upload these to the root of the KineticAI.v3 repo, replacing the old files:
 - index.html
