@@ -5,7 +5,7 @@
 // 2) Settings > API > copy Project URL and anon public key below
 // 3) Auth > Providers > enable Email
 // Never paste the service_role key here - only the anon public key.
-const SUPABASE_URL = "https://thmzulwgpxinidzawnne.supabase.co/";
+const SUPABASE_URL = "https://thmzulwgpxinidzawnne.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_XFO5_MGm_zFyOthdnlnfwQ_4AnTUYi2";
 // V6 FIX: Supabase must NEVER kill the rest of the site.
 // If the URL/key are still placeholders, or the SDK fails to load,
@@ -35,7 +35,7 @@ let currentUser = null;
 // "https://thmzulwgpxinidzawnne.supabase.co/functions/v1/gemini-coach"
 // Until then, the site uses local rule-based coaching from the measured
 // angles - it still gives real, specific advice, just not from Gemini yet.
-const GEMINI_EDGE_FUNCTION_URL = "";
+const GEMINI_EDGE_FUNCTION_URL = "https://thmzulwgpxinidzawnne.supabase.co/functions/v1/gemini-coach";
 let currentCoachingText = null;
 
 const sportsData = {
@@ -44,9 +44,89 @@ const sportsData = {
     // uploaded video, in analyzeUploadedVideo() below.
     // Plug real MediaPipe measurements + Gemini coaching in there.
     basketball: { title: "Basketball", poster: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80" },
-    volleyball: { title: "Volleyball", poster: "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80" },
+    volleyball: { title: "Volleyball", poster: "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1600&q=80" },
     boxing: { title: "Boxing", poster: "https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=800&q=80" }
 };
+
+
+// --- Google Drive picker ---
+// Fill these three in from your Google Cloud project (see GOOGLE-DRIVE-SETUP.md).
+// The Client ID and API key are public identifiers for a web app - restrict
+// the API key to your site in Google Cloud. Never put a client secret here.
+const GOOGLE_CLIENT_ID = "YOUR-CLIENT-ID.apps.googleusercontent.com";
+const GOOGLE_API_KEY = "YOUR-API-KEY";
+const GOOGLE_APP_ID = "YOUR-PROJECT-NUMBER"; // project number, not project ID
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+let googleAccessToken = null;
+let googleTokenClient = null;
+let pickerApiLoaded = false;
+
+function driveIsConfigured() {
+    return !GOOGLE_CLIENT_ID.startsWith("YOUR-")
+        && !GOOGLE_API_KEY.startsWith("YOUR-")
+        && !GOOGLE_APP_ID.startsWith("YOUR-");
+}
+
+function openGoogleDrivePicker() {
+    if (!driveIsConfigured()) {
+        alert("Google Drive is not connected yet. Follow GOOGLE-DRIVE-SETUP.md, then paste your Client ID, API key and project number at the top of script.js.");
+        return;
+    }
+    if (!window.google?.accounts?.oauth2 || !window.gapi) {
+        alert("Google libraries are still loading - try again in a second.");
+        return;
+    }
+    if (!googleTokenClient) {
+        googleTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: GOOGLE_DRIVE_SCOPE,
+            callback: (resp) => {
+                if (resp.error) { alert("Google sign-in failed: " + resp.error); return; }
+                googleAccessToken = resp.access_token;
+                showDrivePicker();
+            }
+        });
+    }
+    // Empty prompt reuses the account quietly after the first consent.
+    googleTokenClient.requestAccessToken({ prompt: googleAccessToken ? "" : "consent" });
+}
+
+function showDrivePicker() {
+    const build = () => {
+        const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
+            .setMimeTypes("video/mp4,video/webm,video/quicktime,video/x-m4v")
+            .setIncludeFolders(true);
+        const picker = new google.picker.PickerBuilder()
+            .addView(view)
+            .setOAuthToken(googleAccessToken)
+            .setDeveloperKey(GOOGLE_API_KEY)
+            .setAppId(GOOGLE_APP_ID)
+            .setTitle("Pick a clip from Google Drive")
+            .setCallback(onDriveFilePicked)
+            .build();
+        picker.setVisible(true);
+    };
+    if (pickerApiLoaded) build();
+    else gapi.load("picker", () => { pickerApiLoaded = true; build(); });
+}
+
+async function onDriveFilePicked(data) {
+    if (data.action !== google.picker.Action.PICKED || !data.docs?.length) return;
+    const doc = data.docs[0];
+    try {
+        const res = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(doc.id)}?alt=media`,
+            { headers: { Authorization: "Bearer " + googleAccessToken } }
+        );
+        if (!res.ok) throw new Error("Drive download failed (" + res.status + ")");
+        const blob = await res.blob();
+        const file = new File([blob], doc.name || "drive-clip.mp4", { type: doc.mimeType || blob.type || "video/mp4" });
+        handleSelectedVideoFiles([file]); // same path as a normal upload
+    } catch (e) {
+        console.log("Drive pick failed:", e);
+        alert("Could not load that Drive file. " + e.message);
+    }
+}
 
 const sampleDriveFiles = []; // V3: no fake Drive files. Connect real Google Drive later, or leave empty.
 
@@ -105,7 +185,7 @@ let uploadedFolderFiles = [];
 
 
 // Active State
-let currentSport = "basketball";
+let currentSport = "volleyball";
 let currentTier = "pro";
 
 // Check session on startup - wrapped so auth can never break sport/upload
@@ -357,6 +437,7 @@ async function getAICoaching() {
                     document.getElementById("skill-rating-desc").textContent = `Measured: ${score}/100 - Coach Kinetic watched your clip and graded it ${data.gemini_score}/100.`;
                 }
                 textEl.textContent = currentCoachingText;
+                document.getElementById("hear-coach-btn")?.removeAttribute("disabled");
                 return;
             }
             if (data && data.error) console.log("Gemini error:", data.error);
@@ -365,8 +446,41 @@ async function getAICoaching() {
     // Fallback: local rule-based coaching (Gemini not connected yet)
     currentCoachingText = localCoachingText(score, grading.best, flaws) + " (Coach Kinetic is not connected yet - connect him via the Edge Function in the v15 README.)";
     textEl.textContent = currentCoachingText;
+    document.getElementById("hear-coach-btn")?.removeAttribute("disabled");
 }
 document.getElementById("ask-coach-btn")?.addEventListener("click", getAICoaching);
+
+// V17: Coach Kinetic speaks — soothing, Hestia-style voice (free, in-browser).
+// Tap "Hear Coach Kinetic" to hear the coaching read aloud; tap again to stop.
+// Uses the browser's own speech (no key, no cost), rate 0.85 / pitch 1.0 with the
+// warmest English voice on the device — same approach as Melody on the kids site.
+// This is Hestia-style, not Hestia's exact voice: exact Hestia needs Typecast.
+function speakCoachKinetic() {
+    const btn = document.getElementById("hear-coach-btn");
+    if (!window.speechSynthesis) return;
+    if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        if (btn) btn.textContent = "🔊 Hear Coach Kinetic";
+        return;
+    }
+    if (!currentCoachingText) return;
+    try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(currentCoachingText);
+        u.rate = 0.85;
+        u.pitch = 1.0;
+        u.volume = 1;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const warmVoice = voices.find(v => /samantha|zira|google us english|aria|jenny|natasha|moira|fiona|karen|susan|veena|tessa|allison|ava/i.test(v.name || '') && /^en/i.test(v.lang || ''))
+            || voices.find(v => /^en/i.test(v.lang || ''));
+        if (warmVoice) u.voice = warmVoice;
+        u.onend = () => { if (btn) btn.textContent = "🔊 Hear Coach Kinetic"; };
+        u.onerror = () => { if (btn) btn.textContent = "🔊 Hear Coach Kinetic"; };
+        if (btn) btn.textContent = "■ Stop";
+        window.speechSynthesis.speak(u);
+    } catch (e) { console.log("Coach Kinetic voice failed:", e); }
+}
+document.getElementById("hear-coach-btn")?.addEventListener("click", speakCoachKinetic);
 
 // V9: My Sessions - load the signed-in user's saved sessions from Supabase,
 // and let them watch a saved clip again (private bucket, so via a signed URL).
@@ -374,10 +488,10 @@ async function loadUserSessions() {
     const list = document.getElementById("history-list");
     if (!list) return;
     if (!supabaseClient || !currentUser) {
-        list.innerHTML = '<p style="color: #94a3b8;">Sign in to see your saved sessions.</p>';
+        list.innerHTML = '<p style="color: #68736c;">Sign in to see your saved sessions.</p>';
         return;
     }
-    list.innerHTML = '<p style="color: #94a3b8;">Loading your sessions...</p>';
+    list.innerHTML = '<p style="color: #68736c;">Loading your sessions...</p>';
     try {
         const { data, error } = await supabaseClient
             .from("sessions")
@@ -387,7 +501,7 @@ async function loadUserSessions() {
             .limit(20);
         if (error) throw error;
         if (!data || !data.length) {
-            list.innerHTML = '<p style="color: #94a3b8;">No sessions yet - upload a clip and grade it to start your history.</p>';
+            list.innerHTML = '<p style="color: #68736c;">No sessions yet - upload a clip and grade it to start your history.</p>';
             return;
         }
         list.innerHTML = data.map((s) => {
@@ -435,21 +549,20 @@ async function loadUserSessions() {
             });
         });
     } catch (e) {
-        list.innerHTML = '<p style="color: #94a3b8;">Could not load sessions: ' + (e.message || e) + '</p>';
+        list.innerHTML = '<p style="color: #68736c;">Could not load sessions: ' + (e.message || e) + '</p>';
     }
 }
 document.getElementById("refresh-history-btn")?.addEventListener("click", loadUserSessions);
 
 // Google Drive Picker Modal Events
-gdrivePickBtn.addEventListener("click", () => {
-    gdriveModal.classList.remove("hidden");
-});
+gdrivePickBtn?.addEventListener("click", openGoogleDrivePicker);
 
-closeGdriveModalBtn.addEventListener("click", () => {
+closeGdriveModalBtn?.addEventListener("click", () => {
     gdriveModal.classList.add("hidden");
 });
 
 function populateDriveFiles() {
+    if (!gdriveFileList) return;
     if (!sampleDriveFiles.length) {
         gdriveFileList.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">No Drive files connected yet.</p>';
         return;
@@ -701,9 +814,18 @@ sportSelect.addEventListener("change", (e) => {
     updateUI(currentSport, false);
 });
 
-tierSelect.addEventListener("change", (e) => {
-    currentTier = e.target.value;
-    latencyBadge.textContent = `Latency: —`;
+function setTier(tierKey) {
+    currentTier = tierKey;
+    if (tierSelect) tierSelect.value = tierKey;
+    document.querySelectorAll(".tier-card").forEach((card) => {
+        card.classList.toggle("active", card.dataset.tier === tierKey);
+    });
+    const tier = tierSpeeds[tierKey];
+    if (latencyBadge && tier) latencyBadge.textContent = `Latency: ${tier.latency}`;
+}
+tierSelect?.addEventListener("change", (e) => setTier(e.target.value));
+document.querySelectorAll(".tier-card").forEach((card) => {
+    card.addEventListener("click", () => setTier(card.dataset.tier));
 });
 
 playBtn.addEventListener("click", () => {
@@ -742,15 +864,15 @@ function updateUI(sportKey, keepCustomVideo = false) {
 
 function showEmptyAnalysis(sportTitle) {
     document.getElementById("overall-score").textContent = "0";
-    document.getElementById("gauge-circle").style.background = `conic-gradient(#c8f31d 0%, #1f293d 0deg)`;
-    document.getElementById("skill-rating-title").textContent = "Ready to grade";
-    document.getElementById("skill-rating-desc").textContent = `Your score starts at 0/100. Upload a clip of your ${sportTitle.toLowerCase()} and the AI will grade your form as it measures it.`;
+    document.getElementById("gauge-circle").style.background = `conic-gradient(#ff5a1f 0%, #2a3d55 0deg)`;
+    document.getElementById("skill-rating-title").textContent = "Ready when you are";
+    document.getElementById("skill-rating-desc").textContent = `Upload a ${sportTitle.toLowerCase()} clip and we'll measure your form and score it out of 100.`;
     document.getElementById("metrics-container").innerHTML =
-        '<p style="color: var(--text-secondary); font-size: 0.85rem;">No metrics yet — they will appear here after your first analysis.</p>';
+        '<p style="color: var(--text-secondary); font-size: 0.9rem;">Your measurements will show up here after your first clip.</p>';
     document.getElementById("flaws-list").innerHTML =
-        '<li class="flaw-card"><div>No flaws detected yet — upload a video to start.</div></li>';
+        '<li class="flaw-card"><div>Nothing here yet — add a clip and we\'ll point out what to work on.</div></li>';
     document.getElementById("recommendations-grid").innerHTML =
-        '<p style="color: var(--text-secondary); font-size: 0.85rem;">Your drills will appear here, based on your own video.</p>';
+        '<p style="color: var(--text-secondary); font-size: 0.9rem;">Drills picked for you will show up here after your first clip.</p>';
 }
 
 function runAIAnalysis(fileName = null) {
@@ -760,8 +882,8 @@ function runAIAnalysis(fileName = null) {
         return;
     }
     const tier = tierSpeeds[currentTier];
-    loaderText.textContent = fileName ? `Scanning "${fileName}"...` : tier.text;
-    loaderSub.textContent = `Estimated time: ${tier.delay / 1000}s (${tier.name})`;
+    loaderText.textContent = fileName ? `Checking "${fileName}"…` : "Checking your form…";
+    loaderSub.textContent = `${tier.name} \u00b7 ${tier.latency} latency \u00b7 about ${Math.round(tier.delay / 1000)}s`;
     loader.classList.remove("hidden");
 
     setTimeout(() => {
@@ -884,7 +1006,7 @@ function overallFromBest(best) {
 function renderGradingLive() {
     const score = overallFromBest(grading.best);
     document.getElementById("overall-score").textContent = score;
-    document.getElementById("gauge-circle").style.background = `conic-gradient(#c8f31d ${score}%, #1f293d 0deg)`;
+    document.getElementById("gauge-circle").style.background = `conic-gradient(#ff5a1f ${score}%, #2a3d55 0deg)`;
     document.getElementById("skill-rating-title").textContent = score === 0 ? "Grading in progress…" : score >= 80 ? "Strong Form" : score >= 60 ? "Solid Form" : "Form Needs Work";
     document.getElementById("skill-rating-desc").textContent = `Grading your clip live — median angle across ${grading.samples} frames. Current: ${score}/100.`;
     const defs = SPORT_GRADING[currentSport] || [];
@@ -919,8 +1041,8 @@ async function finalizeGrading(fileName) {
     }
     const flaws = defs.filter((d) => (grading.best[d.name] || 0) < 70);
     document.getElementById("flaws-list").innerHTML = flaws.length
-        ? flaws.map((d) => `<li class="flaw-card"><span class="flaw-icon">⚠️</span><div>${d.name}: scored ${grading.best[d.name] || 0}% (median ${grading.median[d.name] ?? "?"} deg, ideal ${d.idealMin}-${d.idealMax} deg). Work on getting closer to the ideal range for this movement.</div></li>`).join("")
-        : '<li class="flaw-card"><div>No major flaws detected in this clip.</div></li>';
+        ? flaws.map((d) => `<li class="flaw-card"><span class="flaw-icon">→</span><div>${d.name}: scored ${grading.best[d.name] || 0}% (median ${grading.median[d.name] ?? "?"} deg, ideal ${d.idealMin}-${d.idealMax} deg). Work on getting closer to the ideal range for this movement.</div></li>`).join("")
+        : '<li class="flaw-card"><div>Nothing major to fix in this clip — nice work.</div></li>';
     document.getElementById("recommendations-grid").innerHTML = (flaws.length ? flaws : defs.slice(0, 1)).map((d) => `
         <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(d.drill)}" target="_blank" class="video-card">
             <div class="video-info"><div class="video-title">${d.drill}</div><div class="video-channel">${d.channel}</div></div>
