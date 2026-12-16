@@ -1,4 +1,4 @@
-# kineticAI v23 — CoverseHQ-style redesign
+# kineticAI v24 — CoverseHQ light paper redesign
 
 Upload these to the root of the KineticAI.v3 repo, replacing the old files:
 - index.html
