@@ -1,4 +1,4 @@
-# kineticAI v25 — minimal photo-first redesign
+# kineticAI v26 — app-first layout
 
 Upload these to the root of the KineticAI.v3 repo, replacing the old files:
 - index.html

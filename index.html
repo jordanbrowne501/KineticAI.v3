@@ -56,51 +56,12 @@
             </div>
         </header>
 
-        <section class="hero">
-            <img class="hero-bg" src="https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1600&q=80" alt="Volleyball players silhouetted against a sunset">
-            <div class="hero-content">
-                <h1>Your next rep,<br>coached.</h1>
-                <p>Drop in a clip. Get your form scored, one fix to work on, and a drill for your next session.</p>
-                <div class="hero-actions">
-                    <label for="clip-upload" class="btn btn-accent">Upload a clip</label>
-                    <a href="#how" class="btn btn-ghost-light">How it works</a>
-                </div>
+        <section class="hero-slim">
+            <div>
+                <h1>Your next rep, coached.</h1>
+                <p>Drop in a clip, get scored, fix one thing.</p>
             </div>
-        </section>
-
-        <!-- V18: how it works -->
-        <section class="how-strip" id="how" aria-label="How it works">
-            <div class="how-step"><b><i>1</i>Add your clip</b><span>Volleyball, basketball or boxing. MP4 works best &mdash; .mov often won&rsquo;t play in Chrome.</span></div>
-            <div class="how-step"><b><i>2</i>Get your form checked</b><span>Your movement is measured frame by frame and scored out of 100 &mdash; from your clip, not a demo.</span></div>
-            <div class="how-step"><b><i>3</i>Work on one fix</b><span>Coach Kinetic watches frames from your clip and gives you one fix plus a drill. You can listen, too.</span></div>
-        </section>
-
-        <section class="tiers" aria-label="Speed tiers">
-            <div class="tiers-head">
-                <div><span class="eyebrow">Speed tiers</span><h2>Pick your speed</h2></div>
-                <p class="subtext">Faster tiers check your clip sooner. Tap one to switch.</p>
-            </div>
-            <div class="tier-grid">
-                <button type="button" class="tier-card" data-tier="free">
-                    <span class="tier-name">Free</span>
-                    <span class="tier-speed">Standard Speed</span>
-                    <span class="tier-meta">~300ms latency &middot; results in about 8s</span>
-                    <span class="tier-desc">Shared queue. Good for trying your first clips.</span>
-                </button>
-                <button type="button" class="tier-card active" data-tier="pro">
-                    <span class="tier-flag">Most popular</span>
-                    <span class="tier-name">Pro</span>
-                    <span class="tier-speed">Fast GPU</span>
-                    <span class="tier-meta">~25ms latency &middot; results in about 3s</span>
-                    <span class="tier-desc">Fast processing for regular training sessions.</span>
-                </button>
-                <button type="button" class="tier-card" data-tier="elite">
-                    <span class="tier-name">Elite</span>
-                    <span class="tier-speed">Real-time Stream</span>
-                    <span class="tier-meta">~5ms latency &middot; results in about 1s</span>
-                    <span class="tier-desc">Lowest latency, for live-feeling feedback.</span>
-                </button>
-            </div>
+            <label for="clip-upload" class="btn btn-accent">Upload a clip</label>
         </section>
 
         <!-- Main Dashboard Layout -->
@@ -116,10 +77,15 @@
                 </div>
                 
                 <div class="video-container">
-                    <video id="player-video" loop muted playsinline poster="https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1600&q=80">
+                    <video id="player-video" loop muted playsinline>
                         <source id="video-source" type="video/mp4">
                         Your browser does not support video playback.
                     </video>
+                    <div id="video-empty" class="video-empty">
+                        <span class="video-empty-icon">&#9654;</span>
+                        <b>Your clip goes here</b>
+                        <span>Upload one, or pick it from Google Drive.</span>
+                    </div>
                     <!-- Processing Overlay Loader -->
                     <div id="processing-loader" class="processing-overlay hidden">
                         <div class="spinner"></div>
@@ -203,6 +169,41 @@
                 </div>
             </section>
         </main>
+
+        <section class="tiers" aria-label="Speed tiers">
+            <div class="tiers-head">
+                <div><span class="eyebrow">Speed tiers</span><h2>Pick your speed</h2></div>
+                <p class="subtext">Faster tiers check your clip sooner. Tap one to switch.</p>
+            </div>
+            <div class="tier-grid">
+                <button type="button" class="tier-card" data-tier="free">
+                    <span class="tier-name">Free</span>
+                    <span class="tier-speed">Standard Speed</span>
+                    <span class="tier-meta">~300ms latency &middot; results in about 8s</span>
+                    <span class="tier-desc">Shared queue. Good for trying your first clips.</span>
+                </button>
+                <button type="button" class="tier-card active" data-tier="pro">
+                    <span class="tier-flag">Most popular</span>
+                    <span class="tier-name">Pro</span>
+                    <span class="tier-speed">Fast GPU</span>
+                    <span class="tier-meta">~25ms latency &middot; results in about 3s</span>
+                    <span class="tier-desc">Fast processing for regular training sessions.</span>
+                </button>
+                <button type="button" class="tier-card" data-tier="elite">
+                    <span class="tier-name">Elite</span>
+                    <span class="tier-speed">Real-time Stream</span>
+                    <span class="tier-meta">~5ms latency &middot; results in about 1s</span>
+                    <span class="tier-desc">Lowest latency, for live-feeling feedback.</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- V18: how it works -->
+        <section class="how-strip" id="how" aria-label="How it works">
+            <div class="how-step"><b><i>1</i>Add your clip</b><span>Volleyball, basketball or boxing. MP4 works best &mdash; .mov often won&rsquo;t play in Chrome.</span></div>
+            <div class="how-step"><b><i>2</i>Get your form checked</b><span>Your movement is measured frame by frame and scored out of 100 &mdash; from your clip, not a demo.</span></div>
+            <div class="how-step"><b><i>3</i>Work on one fix</b><span>Coach Kinetic watches frames from your clip and gives you one fix plus a drill. You can listen, too.</span></div>
+        </section>
 
         <!-- V9: My Sessions - history of graded clips, only when signed in -->
         <section class="recommendations-section card" id="history-section">

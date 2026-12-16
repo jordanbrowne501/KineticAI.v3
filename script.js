@@ -524,6 +524,7 @@ async function loadUserSessions() {
                     if (error) throw error;
                     playerVideo.pause();
                     videoSource.src = urlData.signedUrl;
+                    document.getElementById("video-empty")?.classList.add("hidden");
                     playerVideo.load();
                     isCustomVideoActive = true;
                     customFileName = btn.dataset.file;
@@ -799,6 +800,7 @@ function activateCustomFile(index) {
 function loadCustomVideoSource(url, filename) {
     playerVideo.pause();
     videoSource.src = url;
+    document.getElementById("video-empty")?.classList.add("hidden");
     playerVideo.load();
     playerVideo.play().catch(err => console.log("Autoplay deferred:", err));
 
@@ -848,7 +850,7 @@ function updateUI(sportKey, keepCustomVideo = false) {
     if (!keepCustomVideo) {
         try {
             playerVideo.pause();
-            if (data.poster) playerVideo.poster = data.poster;
+            playerVideo.removeAttribute("poster");
             videoSource.removeAttribute("src");
             playerVideo.load();
         } catch (e) { console.log("Video reset failed:", e); }
